@@ -1,6 +1,6 @@
 /* Lern-App Grundgerüst
    Gemeinsame Logik für alle Themen: Navigation, Tagestraining, Erklär-Aufgaben, Probeprüfung,
-   Fortschritt mit Ampel, Karteikarten, Sortieren, Bild-Quiz, Zeitstrahl, Rechenaufgaben.
+   Fortschritt mit Ampel, Karteikarten, Sortieren, Bild-Quiz, Zeitstrahl, Tabellen, Rechenaufgaben.
    Ein Thema liefert nur Daten (inhalt.js) und optional eigene Werkzeuge (werkzeuge.js).
    Aufbau und Datenformat: siehe CLAUDE.md im Hauptordner. */
 (() => {
@@ -56,6 +56,7 @@ const SORTS = C.sortieren || {};
 const EXPL = C.erklaeren || [];
 const SCENES = (C.bildquiz && C.bildquiz.szenen) || {};
 const TL = C.zeitstrahl || {};
+const TABS_T = C.tabellen || {};
 const CALC = (C.rechnen && C.rechnen.aufgaben) || [];
 
 /* ---------- Seite aufbauen ---------- */
@@ -64,7 +65,8 @@ const MODS = {};
 if (Object.keys(SCENES).length) MODS.bild = 'Bild-Quiz';
 if (CARDS.length) MODS.karten = 'Karteikarten';
 if (Object.keys(SORTS).length) MODS.sortieren = 'Sortieren';
-if (Object.keys(TL).length) MODS.zeitstrahl = 'Zeitstrahl';
+if (Object.keys(TL).length) MODS.zeitstrahl = C.zeitstrahlTitel || 'Zeitstrahl';
+if (Object.keys(TABS_T).length) MODS.tabellen = C.tabellenTitel || 'Tabellen';
 if (CALC.length) MODS.rechnen = 'Rechnen';
 tools.forEach(t => MODS[t.id] = t.name);
 buildPage();
@@ -177,14 +179,26 @@ function buildPage() {
   </section>
 
   ${MODS.zeitstrahl ? `<section class="view" id="v-zeitstrahl" role="tabpanel" aria-labelledby="t-zeitstrahl" hidden>
-    <h2>Zeitstrahl</h2>
-    <p class="lead">Was kam zuerst? Bring Ereignisse in die richtige Reihenfolge oder ordne ihnen die Jahreszahl zu.</p>
+    <h2>${esc(MODS.zeitstrahl)}</h2>
+    <p class="lead">${esc(C.zeitstrahlText || 'Was kam zuerst? Bring Ereignisse in die richtige Reihenfolge oder ordne ihnen die Jahreszahl zu.')}</p>
     <div class="row" id="zSets"></div>
-    <div class="row" id="zModes"><button class="chip" data-zmode="reihe">Reihenfolge</button><button class="chip" data-zmode="jahr">Jahreszahl</button></div>
+    <div class="row" id="zModes"><button class="chip" data-zmode="reihe">Reihenfolge</button><button class="chip" data-zmode="jahr" id="zModeJahr">Jahreszahl</button></div>
     <div class="panel" style="display:grid;gap:14px">
       <div class="row" style="justify-content:space-between"><p class="task" id="zTask"></p><span class="score" id="zScore"></span></div>
       <div id="zBody"></div>
       <div id="zFb" aria-live="polite"></div>
+    </div>
+  </section>` : ''}
+
+  ${MODS.tabellen ? `<section class="view" id="v-tabellen" role="tabpanel" aria-labelledby="t-tabellen" hidden>
+    <h2>${esc(MODS.tabellen)}</h2>
+    <p class="lead">${esc(C.tabellenText || 'Fülle die Tabelle aus: Tippe in der markierten Zeile auf die Spalte, in die der Begriff gehört.')}</p>
+    <div class="row" id="tSets"></div>
+    <div class="panel" style="display:grid;gap:14px">
+      <div class="row" style="justify-content:space-between"><h3 id="tTitle"></h3><span class="score" id="tScore"></span></div>
+      <div id="tCard"></div>
+      <div id="tFb" aria-live="polite"></div>
+      <div class="ttab-wrap"><table class="ttab" id="tTable"></table></div>
     </div>
   </section>` : ''}
 
@@ -251,7 +265,14 @@ function show(tab, area) {
   window.scrollTo({ top: 0 });
 }
 $$('.nav-item').forEach(b => b.addEventListener('click', () => show(b.dataset.tab, b.dataset.area)));
-document.addEventListener('click', e => { const m = e.target.closest('[data-go]'); if (!m) return; if (m.dataset.scene && SCENES[m.dataset.scene]) setScene(m.dataset.scene); show(m.dataset.go, m.dataset.area); });
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-go]'); if (!m) return;
+  const arg = m.dataset.scene;
+  if (arg && m.dataset.go === 'bild' && SCENES[arg]) setScene(arg);
+  if (arg && m.dataset.go === 'zeitstrahl' && TL[arg]) startTl(arg);
+  if (arg && m.dataset.go === 'tabellen' && TABS_T[arg]) startTab(arg);
+  show(m.dataset.go, m.dataset.area);
+});
 function renderNavCounts() { AREAS.forEach(a => { const el = $(`[data-cnt="${a.id}"]`); if (el) el.textContent = `${a.lz.filter(l => status(l[0]) === 2).length}/${a.lz.length}`; }); }
 const dotHtml = id => { const s = status(id); return `<span class="dot s${s}" role="img" aria-label="${STATUS[s]}" title="${STATUS[s]}"></span>`; };
 const modLink = m => { const [tool, arg] = m.split(':'); return MODS[tool] ? `<button class="modlink" data-go="${tool}" ${arg ? `data-scene="${arg}"` : ''}>${esc(MODS[tool])}</button>` : ''; };
@@ -493,7 +514,9 @@ $('#sBins').addEventListener('click', e => {
 /* ---------- Zeitstrahl ---------- */
 // Daten: zeitstrahl: { setId: { label, lz, items: [ { j: '1798', t: 'Ereignis', lz?, e?, s? } ] } }
 // j ist die angezeigte Zeitangabe, s (optional) eine Zahl für die Reihenfolge, sonst die erste Jahreszahl in j.
+// Optional pro Set: frage (statt «Wann war das?»), modus (Name des zweiten Modus), reihe (Auftrag), runde (Anzahl, Standard 6).
 const tkey = it => it.s != null ? it.s : +(String(it.j).match(/\d{3,4}/) || [0])[0];
+const tfrage = S => S.frage || 'Wann war das?';
 const tlz = (S, it) => it.lz || S.lz;
 function yearOpts(S, it) {
   const others = [...new Set(S.items.map(x => x.j))].filter(j => j !== it.j);
@@ -506,9 +529,10 @@ function startTl(set, mode) {
   const S = TL[set];
   $('#zSets').innerHTML = Object.entries(TL).map(([k, v]) => `<button class="chip" data-zset="${k}" aria-pressed="${k === set}">${esc(v.label)}</button>`).join('');
   $$('#zModes [data-zmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.zmode === tl.mode));
+  $('#zModeJahr').textContent = S.modus || 'Jahreszahl';
   $('#zFb').innerHTML = '';
   if (tl.mode === 'reihe') {
-    const seen = new Set(); tl.round = shuffle(S.items).filter(it => !seen.has(tkey(it)) && seen.add(tkey(it))).slice(0, 6);
+    const seen = new Set(); tl.round = shuffle(S.items).filter(it => !seen.has(tkey(it)) && seen.add(tkey(it))).slice(0, S.runde || 6);
     tl.order = [...tl.round].sort((a, b) => tkey(a) - tkey(b)); tl.placed = 0; tl.miss = 0;
   } else { tl.score = 0; tl.total = 0; tl.queue = shuffle(S.items); nextYear(); return; }
   renderTl();
@@ -523,12 +547,12 @@ function renderTl() {
   const S = TL[tl.set];
   if (tl.mode === 'reihe') {
     const fertig = tl.placed === tl.order.length;
-    $('#zTask').textContent = fertig ? 'Geschafft!' : 'Tippe die Ereignisse der Reihe nach an. Das früheste zuerst.';
+    $('#zTask').textContent = fertig ? 'Geschafft!' : (S.reihe || 'Tippe die Ereignisse der Reihe nach an. Das früheste zuerst.');
     $('#zScore').textContent = `${tl.placed} / ${tl.order.length} · ${tl.miss} Fehler`;
     $('#zBody').innerHTML = `<ol class="ztrack">${tl.order.slice(0, tl.placed).map(it => `<li><span class="zj">${esc(it.j)}</span><span>${esc(it.t)}</span></li>`).join('')}</ol>
       ${fertig ? `<div class="row"><button class="btn primary" id="zAgain">Neue Runde</button></div>` : `<div class="opts">${tl.round.filter(it => tl.order.indexOf(it) >= tl.placed).map(it => `<button class="opt" data-zi="${S.items.indexOf(it)}">${esc(it.t)}</button>`).join('')}</div>`}`;
   } else {
-    $('#zTask').textContent = 'Wann war das?';
+    $('#zTask').textContent = tfrage(S);
     $('#zScore').textContent = tl.total ? `${tl.score} von ${tl.total} richtig` : '';
     $('#zBody').innerHTML = `<div class="sortcard">${esc(tl.cur.t)}</div><div class="opts">${tl.opts.map(j => `<button class="opt" data-zj="${esc(j)}" ${tl.done ? 'disabled' : ''}>${esc(j)}</button>`).join('')}</div>`;
   }
@@ -637,12 +661,64 @@ if (MODS.rechnen) {
   $('#rBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input, select')) { e.preventDefault(); (rc.done ? $('#rNext') : $('#rCheck'))?.click(); } });
 }
 
+/* ---------- Tabellen ---------- */
+// Daten: tabellen: { setId: { label, title, lz, spalten: ['A', 'B'], zeilen: [ { n: 'Merkmal', z: ['Wert A', 'Wert B'], lz?, e? } ] } }
+// Jede Zelle wird zur Karte. Man tippt in der markierten Zeile auf die richtige Spalte. Gleiche Werte in einer Zeile zählen in beiden Spalten.
+const tab = { set: null, queue: [], filled: {}, score: 0, miss: 0 };
+function startTab(set) {
+  tab.set = set; const T = TABS_T[set];
+  tab.queue = shuffle(T.zeilen.flatMap((r, i) => r.z.map((v, j) => v ? { i, j, v } : null).filter(Boolean)));
+  tab.filled = {}; tab.score = 0; tab.miss = 0;
+  $('#tSets').innerHTML = Object.entries(TABS_T).map(([k, v]) => `<button class="chip" data-tset="${k}" aria-pressed="${k === set}">${esc(v.label)}</button>`).join('');
+  $('#tFb').innerHTML = '';
+  renderTab();
+}
+function renderTab() {
+  const T = TABS_T[tab.set], cur = tab.queue[0], n = T.zeilen.reduce((a, r) => a + r.z.filter(Boolean).length, 0);
+  $('#tTitle').textContent = T.title;
+  $('#tScore').textContent = `${n - tab.queue.length} / ${n} · ${tab.score} richtig`;
+  $('#tCard').innerHTML = cur
+    ? `<div class="sortcard"><span class="tzeile">${esc(T.zeilen[cur.i].n)}</span>${esc(cur.v)}</div>`
+    : `<div class="sortcard">Fertig: ${tab.score} von ${n} richtig</div><div class="row" style="margin-top:12px;justify-content:center"><button class="btn primary" id="tAgain">Nochmals</button></div>`;
+  $('#tTable').innerHTML = `<thead><tr><th></th>${T.spalten.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${T.zeilen.map((r, i) => `<tr class="${cur && cur.i === i ? 'cur' : ''}"><th scope="row">${esc(r.n)}</th>${T.spalten.map((_, j) => {
+    const f = tab.filled[i + ':' + j];
+    if (f) return `<td class="${f.ok ? 'ok' : 'miss'}">${esc(f.v)}</td>`;
+    if (cur && cur.i === i) return `<td><button class="tcell" data-tj="${j}" aria-label="${esc(T.spalten[j])}">hierhin</button></td>`;
+    return '<td></td>';
+  }).join('')}</tr>`).join('')}</tbody>`;
+}
+if (MODS.tabellen) {
+  $('#tSets').addEventListener('click', e => { const b = e.target.closest('[data-tset]'); if (b) startTab(b.dataset.tset); });
+  $('#tCard').addEventListener('click', e => { if (e.target.id === 'tAgain') startTab(tab.set); });
+  $('#tTable').addEventListener('click', e => {
+    const b = e.target.closest('[data-tj]'); if (!b || !tab.queue.length) return;
+    const T = TABS_T[tab.set], cur = tab.queue.shift(), r = T.zeilen[cur.i], j = +b.dataset.tj;
+    const free = T.spalten.map((_, x) => x).filter(x => r.z[x] === cur.v && !tab.filled[cur.i + ':' + x]);
+    const ok = free.includes(j), col = ok ? j : (free.includes(cur.j) ? cur.j : free[0]);
+    if (ok) tab.score++; else tab.miss++;
+    tab.filled[cur.i + ':' + col] = { v: cur.v, ok };
+    // Die Karte, die jetzt diesen Platz bräuchte, übernimmt den freien Platz
+    const twin = tab.queue.find(q => q.i === cur.i && q.j === col); if (twin) twin.j = cur.j;
+    record(r.lz || T.lz, ok);
+    $('#tFb').innerHTML = ok
+      ? `<p class="note"><b style="color:var(--ok)">Richtig.</b> «${esc(cur.v)}» gehört zu ${esc(T.spalten[col])}.${r.e ? ' ' + esc(r.e) : ''}</p>`
+      : `<p class="note"><b style="color:var(--bad)">Nicht ganz.</b> «${esc(cur.v)}» gehört zu ${esc(T.spalten[col])}, nicht zu ${esc(T.spalten[j])}.${r.e ? ' ' + esc(r.e) : ''}</p>`;
+    renderTab();
+  });
+}
+
 /* ---------- Aufgabenpool ---------- */
 const POOL = [];
 Object.entries(MCQ).forEach(([k, arr]) => arr.forEach((q, i) => POOL.push({ id: `mc:${k}:${i}`, lz: q.lz, kind: 'mc', q: q.q, o: q.o, e: q.e })));
 Object.entries(SORTS).forEach(([k, S]) => S.items.forEach(([t, b, lz], i) => POOL.push({ id: `so:${k}:${i}`, lz: lz || S.lz, kind: 'mc', q: S.title, sub: t, o: [S.bins[b], ...S.bins.filter((_, j) => j !== b)], e: `«${t}» gehört zu: ${S.bins[b]}.` })));
 Object.entries(SCENES).forEach(([sc, S]) => Object.entries(S.spots).forEach(([key, v]) => POOL.push({ id: `img:${sc}:${key}`, lz: v.lz[0], lz2: [...v.lz, ...(S.extraLz || [])], kind: 'img', scene: sc, key })));
-Object.entries(TL).forEach(([k, S]) => S.items.forEach((it, i) => POOL.push({ id: `tl:${k}:${i}`, lz: tlz(S, it), kind: 'mc', q: 'Wann war das?', sub: it.t, o: yearOpts(S, it), e: `${it.j}: ${it.e || it.t}` })));
+Object.entries(TL).forEach(([k, S]) => S.items.forEach((it, i) => POOL.push({ id: `tl:${k}:${i}`, lz: tlz(S, it), kind: 'mc', q: tfrage(S), sub: it.t, o: yearOpts(S, it), e: `${it.j}: ${it.e || it.t}` })));
+Object.entries(TABS_T).forEach(([k, T]) => T.zeilen.forEach((r, i) => r.z.forEach((v, j) => {
+  if (!v) return;
+  const other = T.spalten.filter((_, x) => x !== j && r.z[x] !== v);
+  if (!other.length) return;
+  POOL.push({ id: `tab:${k}:${i}:${j}`, lz: r.lz || T.lz, kind: 'mc', q: `${T.title}: ${r.n}`, sub: v, o: [T.spalten[j], ...other], e: `«${v}» gehört zu: ${T.spalten[j]}.${r.e ? ' ' + r.e : ''}` });
+})));
 CARDS.forEach(c => POOL.push({ id: `card:${c.id}`, cid: c.id, lz: c.lz, kind: 'recall', q: c.q, a: c.a }));
 EXPL.forEach((x, i) => POOL.push({ id: `ex:${i}`, lz: x.lz, kind: 'explain', q: x.q, pts: x.pts, a: x.a, min: x.min || .6 }));
 CALC.forEach(x => POOL.push({ id: `calc:${x.id}`, lz: x.lz, lz2: x.lz2, kind: 'calc', calc: x, q: x.q }));
@@ -989,6 +1065,7 @@ if (MODS.bild) setScene(Object.keys(SCENES)[0]);
 if (MODS.karten) { renderFilter(); buildDeck(); renderCard(); }
 if (MODS.sortieren) startSort(Object.keys(SORTS)[0]);
 if (MODS.zeitstrahl) startTl(Object.keys(TL)[0]);
+if (MODS.tabellen) startTab(Object.keys(TABS_T)[0]);
 if (MODS.rechnen) startCalc(0);
 Object.keys(MCQ).forEach(renderMC);
 show('heute');

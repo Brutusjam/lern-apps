@@ -105,6 +105,21 @@ for (const t of themen) {
     await p.click('[data-zmode="jahr"]'); await p.click('#zBody [data-zj] >> nth=0'); await p.click('#zNext');
   }
 
+  // Tabellen: jedes Set komplett ausfüllen (immer die erste freie Zelle)
+  if (await p.$('#t-tabellen')) {
+    await p.click('#t-tabellen');
+    const sets = await p.$$eval('[data-tset]', bs => bs.map(b => b.dataset.tset));
+    for (const s of sets) {
+      await p.click(`[data-tset="${s}"]`);
+      for (let k = 0; k < 60 && (await p.$('#tTable [data-tj]')); k++) await p.click('#tTable [data-tj] >> nth=0');
+      if (!(await p.$('#tAgain'))) errors.push(`Tabelle ${s}: lässt sich nicht abschliessen`);
+      const leer = await p.$$eval('#tTable tbody td', tds => tds.filter(td => !td.textContent.trim()).length);
+      const soll = await p.evaluate(s => { const T = window.LERNAPP_INHALT.tabellen[s]; return T.zeilen.reduce((a, r) => a + r.z.filter(v => !v).length, 0); }, s);
+      if (leer !== soll) errors.push(`Tabelle ${s}: ${leer} leere Zellen statt ${soll}`);
+    }
+    await p.screenshot({ path: `${out}/${t}-tabellen.png`, fullPage: true });
+  }
+
   // Rechnen: eine Aufgabe prüfen und zur nächsten
   if (await p.$('#t-rechnen')) {
     await p.click('#t-rechnen');

@@ -1,0 +1,79 @@
+/* Zeichnungen der App «Plattentektonik, Erdbeben, Vulkanismus» */
+.mapwrap svg { display: block; width: 100%; height: auto; }
+
+/* Plattenkarte */
+.pk-meer { fill: var(--sea); }
+.pk-platte { stroke: none; }
+.pk-f1 { fill: var(--plate-1); } .pk-f2 { fill: var(--plate-2); } .pk-f3 { fill: var(--plate-3); }
+.pk-f4 { fill: var(--plate-4); } .pk-f5 { fill: var(--plate-5); } .pk-f6 { fill: var(--plate-6); }
+.pk-land { fill: color-mix(in srgb, var(--relief) 38%, transparent); stroke: color-mix(in srgb, var(--relief) 80%, var(--ink)); stroke-width: .6; }
+.pk-grenze { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.pk-d { stroke: var(--trail); }
+.pk-k { stroke: var(--ok); }
+.pk-t { stroke: var(--mark); stroke-dasharray: 5 3; }
+.pk-legende rect { fill: var(--sheet); opacity: .9; }
+.pk-legende text { fill: var(--ink); font-family: var(--f-body); font-size: 11px; }
+
+/* Erdinneres und Querschnitte */
+.e-bg { fill: var(--sheet); }
+.e-ik { fill: var(--core-inner); }
+.e-ak { fill: var(--core-outer); }
+.e-um { fill: var(--mantle-deep); }
+.e-om { fill: var(--mantle); }
+.e-as { fill: color-mix(in srgb, var(--mantle) 70%, var(--magma)); }
+.e-li { fill: var(--litho); }
+.e-kk { fill: var(--crust); stroke: color-mix(in srgb, var(--crust) 70%, var(--ink)); stroke-width: 1; }
+.e-ok { fill: var(--crust-ocean); stroke: color-mix(in srgb, var(--crust-ocean) 70%, var(--ink)); stroke-width: 1; }
+.e-meer { fill: var(--sea); }
+.e-meerf { fill: var(--sea); }
+.e-magma { fill: var(--magma); }
+.e-boden { fill: var(--relief-soft); }
+.e-land2 { fill: var(--land); }
+.e-konv { fill: none; stroke: var(--magma); stroke-width: 2; stroke-dasharray: 5 4; opacity: .6; }
+.e-achse { stroke: var(--ink); stroke-width: 1.2; }
+.e-tiefe { fill: var(--ink); font-family: var(--f-mono); font-size: 12px; }
+.e-zust { fill: var(--ink); font-family: var(--f-display); font-size: 20px; font-weight: 700; }
+.e-zust2 { fill: var(--muted); font-family: var(--f-body); font-size: 14px; }
+
+.g-rahmen { fill: none; stroke: var(--line); stroke-width: 2; }
+.g-himmel { fill: color-mix(in srgb, var(--sea) 45%, var(--sheet)); }
+.g-pfeil { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.g-pfeil.sm { stroke-width: 2; }
+.g-pfeil.dunkel { stroke: var(--sheet); }
+.g-falte { fill: none; stroke: color-mix(in srgb, var(--crust) 55%, var(--ink)); stroke-width: 2; }
+.g-bruch { fill: none; stroke: var(--bad); stroke-width: 3; stroke-dasharray: 8 5; }
+.g-strasse { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.g-fluss { fill: none; stroke: var(--sea-deep); stroke-width: 2; }
+.g-schicht { fill: none; stroke: color-mix(in srgb, var(--relief) 60%, transparent); stroke-width: 2; }
+.g-haus { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.g-welle { fill: none; stroke: var(--sea-deep); stroke-width: 2; stroke-dasharray: 6 5; }
+.g-oberwelle { fill: none; stroke: var(--mark); stroke-width: 2.5; }
+.g-lot { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.g-herd { fill: var(--bad); stroke: var(--ink); stroke-width: 1.5; }
+.g-epi { fill: var(--warn); stroke: var(--ink); stroke-width: 1.5; }
+.g-grund { fill: var(--rock); }
+.g-gestell { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.g-feder { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.g-arm { fill: none; stroke: var(--ink); stroke-width: 3; }
+.g-masse { fill: var(--muted); stroke: var(--ink); stroke-width: 2; }
+.g-trommel { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; }
+.g-kurve { fill: none; stroke: var(--bad); stroke-width: 1.5; }
+.g-stift { stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
+
+/* Vulkane */
+.v-berg { fill: color-mix(in srgb, var(--relief) 55%, var(--sheet)); stroke: color-mix(in srgb, var(--relief) 80%, var(--ink)); stroke-width: 1.5; }
+.v-berg2 { fill: color-mix(in srgb, var(--rock) 70%, var(--sheet)); stroke: color-mix(in srgb, var(--rock) 70%, var(--ink)); stroke-width: 1.5; }
+.v-schicht { fill: none; stroke: color-mix(in srgb, var(--ash) 70%, var(--ink)); stroke-width: 3; opacity: .55; }
+.v-lavadecke { fill: none; stroke: color-mix(in srgb, var(--rock) 50%, var(--ink)); stroke-width: 2; opacity: .6; }
+.v-wolke { fill: var(--ash); opacity: .85; }
+.v-asche circle { fill: var(--ash); }
+.v-krater { fill: none; stroke: var(--ink); stroke-width: 3; }
+.v-lava { fill: none; stroke: var(--magma); stroke-width: 7; stroke-linecap: round; }
+.v-pyro { fill: color-mix(in srgb, var(--ash) 75%, var(--magma)); opacity: .9; }
+.v-lahar { fill: color-mix(in srgb, var(--relief) 80%, var(--ink)); }
+.v-bombe { fill: var(--ink); }
+.v-rauch { fill: none; stroke: var(--ash); stroke-width: 6; stroke-linecap: round; opacity: .7; }
+.g-flug { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+
+/* Tabellen-Werkzeuge (Plattengrenzen, Vulkane) */
+.e-leit { fill: none; stroke: var(--muted); stroke-width: 1; }
