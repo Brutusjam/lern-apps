@@ -34,6 +34,24 @@ img { max-width: 100%; }
   --snow: #ffffff;
   --crev: #5d93b8;
   --rock: #b3aca2;
+  /* Erdinneres, Vulkane, Plattenkarte (z.B. Plattentektonik) */
+  --crust: #c9b08e;
+  --crust-ocean: #8f9cad;
+  --litho: #d9a27a;
+  --mantle: #f2c39c;
+  --mantle-deep: #e9a983;
+  --core-outer: #f2a35e;
+  --core-inner: #f6cf5c;
+  --magma: #e0532f;
+  --ash: #8d8d97;
+  --sea: #d4e8f7;
+  --sea-deep: #3f86c4;
+  --plate-1: #f6e7c8;
+  --plate-2: #e2efd2;
+  --plate-3: #f7dde4;
+  --plate-4: #dde7f6;
+  --plate-5: #efe0f5;
+  --plate-6: #e3efed;
   --ok: #2ea56c;
   --warn: #f2a614;
   --bad: #ee7468;
@@ -322,3 +340,16 @@ kbd { font-family: var(--f-mono); font-size: .8em; border: 1px solid var(--line)
 [data-farbe="lavendel"] { --paper: #f8f6fd; --head: #ebe5fb; --line: #e2dbf3; --water: #6a4fc2; --water-soft: #e5ddfa; --mark: #d0457e; --mark-soft: rgba(208, 69, 126, .2); }
 [data-farbe="rose"] { --paper: #fdf6f8; --head: #fbe3eb; --line: #f1dce4; --water: #b53f6c; --water-soft: #f9dae6; --mark: #6a4fc2; --mark-soft: rgba(106, 79, 194, .2); }
 [data-farbe="tuerkis"] { --paper: #f3fbfb; --head: #daf1f1; --line: #d2e7e9; --water: #1d7684; --water-soft: #d1edf0; --mark: #8b5cf6; --mark-soft: rgba(139, 92, 246, .2); }
+
+/* Tabellen ausfüllen */
+.ttab-wrap { overflow-x: auto; }
+.ttab { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 520px; }
+.ttab th, .ttab td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.ttab thead th { background: var(--head); font-family: var(--f-display); }
+.ttab tbody th { background: var(--paper); font-weight: 700; width: 9em; }
+.ttab tr.cur th, .ttab tr.cur td { background: var(--water-soft); }
+.ttab td.ok { border-left: 3px solid var(--ok); }
+.ttab td.miss { border-left: 3px solid var(--bad); }
+.tcell { width: 100%; min-height: 36px; border: 1.5px dashed var(--water); border-radius: 8px; background: var(--sheet); color: var(--muted); font: inherit; cursor: pointer; }
+.tcell:hover { border-style: solid; color: var(--ink); }
+.tzeile { display: block; font-family: var(--f-body); font-size: .85rem; font-weight: 400; color: var(--muted); margin-bottom: 4px; }
